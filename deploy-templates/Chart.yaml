@@ -1,0 +1,11 @@
+apiVersion: v2
+description: kafka-schema-registry
+home: OSS-DDM
+appVersion: 1.9.10
+sources:
+  - https://github.com/epam/edp-ddm-kafka-schema-registry
+maintainers:
+  - name: oss-ddm
+name: kafka-schema-registry
+type: application
+version: 1.9.10

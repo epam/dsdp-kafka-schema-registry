@@ -1,0 +1,54 @@
+container:
+  envVars: {}
+  livenessProbe: {}
+  port: 8081
+  readinessProbe: {}
+  resources:
+    limits: {}
+    requests: {}
+  securityContext: {}
+
+defaultimage: confluentinc/cp-schema-registry
+
+dnsPolicy: ClusterFirst
+
+dnsWildcard: example.com
+
+global:
+  deploymentStrategy: "Recreate"
+
+heapOptions: "-Xms512M -Xmx512M"
+
+image:
+  pullPolicy: Always
+  pullSecrets:
+    - regcred
+  repository: kafka-schema-registry
+  tag: latest
+
+imageTag: 6.1.15
+
+ingress:
+  enabled: false
+  ingressClassName: ""
+
+kafka:
+  bootstrapServers: "kafka-cluster-kafka-bootstrap:9092"
+  tls:
+    secretName: "kafka-tls-jks"
+
+nodeSelector: {}
+
+podSecurityContext: {}
+
+replicas: 1
+
+schedulerName: default-scheduler
+
+service:
+  port: 8081
+
+serviceAccount:
+  create: true
+
+terminationGracePeriodSeconds: 30

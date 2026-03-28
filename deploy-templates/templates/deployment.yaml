@@ -1,0 +1,124 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kafka-schema-registry.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kafka-schema-registry.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels:
+      {{- include "kafka-schema-registry.selectorLabels" . | nindent 6 }}
+  strategy:
+    type: {{ .Values.global.deploymentStrategy | default "Recreate" }}
+  template:
+    metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
+      labels:
+        {{- include "kafka-schema-registry.labels" . | nindent 8 }}
+    spec:
+      {{- if .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- range .Values.image.pullSecrets }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      {{- if .Values.serviceAccount.create }}
+      serviceAccountName: {{ include "kafka-schema-registry.serviceAccountName" . }}
+      {{- end }}
+      containers:
+        - name: {{ include "kafka-schema-registry.name" . }}
+          image: "{{ .Values.defaultimage }}:{{ .Values.imageTag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.container.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - containerPort: {{ .Values.service.port }}
+              name: schema-registry
+          {{- with .Values.container.livenessProbe }}
+          livenessProbe:
+            {{- tpl . $ | nindent 12 }}
+          {{- end }}
+          {{- with .Values.container.readinessProbe }}
+          readinessProbe:
+            {{- tpl . $ | nindent 12 }}
+          {{- end }}
+          {{- with .Values.container.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - "/usr/bin/env"
+                  - "sh"
+                  - "-c"
+                  - "/tmp/deploy_schema.sh > /dev/null 2>&1 &"
+          volumeMounts:
+            - name: deploy-schema
+              mountPath: /tmp/deploy_schema.sh
+              subPath: deploy_schema.sh
+            - name: sr-ssl
+              mountPath: /etc/sr-ssl
+              readOnly: true
+          env:
+            {{- range $name, $value := .Values.container.envVars }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+            - name: SCHEMA_REGISTRY_HOST_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: SCHEMA_REGISTRY_LISTENERS
+              value: http://0.0.0.0:{{ .Values.service.port }}
+            - name: SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS
+              value: {{ .Values.kafka.bootstrapServers }}
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SECURITY_PROTOCOL
+              value: "SSL"
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SSL_KEYSTORE_LOCATION
+              value: "/etc/sr-ssl/keystore.jks"
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SSL_KEYSTORE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.kafka.tls.secretName }}
+                  key: KEYSTORE_PASSWORD
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SSL_KEY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.kafka.tls.secretName }}
+                  key: KEY_PASSWORD
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SSL_TRUSTSTORE_LOCATION
+              value: "/etc/sr-ssl/truststore.jks"
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SSL_TRUSTSTORE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.kafka.tls.secretName }}
+                  key: TRUSTSTORE_PASSWORD
+            - name: SCHEMA_REGISTRY_HEAP_OPTS
+              value: "{{ .Values.heapOptions }}"
+            - name: SCHEMA_REGISTRY_OPTS
+              value: "{{ .Values.schemaRegistryOpts }}"
+      dnsPolicy: {{ .Values.dnsPolicy }}
+      schedulerName: {{ .Values.schedulerName }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- end }}
+      volumes:
+        - name: deploy-schema
+          configMap:
+            name: deploy-schema
+        - name: sr-ssl
+          secret:
+            secretName: {{ .Values.kafka.tls.secretName }}
