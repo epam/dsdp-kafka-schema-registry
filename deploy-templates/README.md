@@ -2,15 +2,15 @@
 
 ![Version: 1.9.10](https://img.shields.io/badge/Version-1.9.10-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.9.10](https://img.shields.io/badge/AppVersion-1.9.10-informational?style=flat-square)
 kafka-schema-registry
-**Homepage:** <OSS-DDM>
+**Homepage:** <https://github.com/epam/dsdp-kafka-schema-registry>
 ## Maintainers
 
 | Name | Email | Url |
 | ---- | ------ | --- |
-| oss-ddm |  |  |
+| DEV Team |  |  |
 ## Source Code
 
-* <https://github.com/epam/edp-ddm-kafka-schema-registry>
+* <https://github.com/epam/dsdp-kafka-schema-registry>
 
 ## Values
 
@@ -37,6 +37,7 @@ kafka-schema-registry
 | ingress.ingressClassName | string | `""` |  |
 | kafka.bootstrapServers | string | `"kafka-cluster-kafka-bootstrap:9092"` |  |
 | kafka.tls.secretName | string | `"kafka-tls-jks"` |  |
+| logLevel | string | `"info"` |  |
 | nodeSelector | object | `{}` |  |
 | podSecurityContext | object | `{}` |  |
 | replicas | int | `1` |  |

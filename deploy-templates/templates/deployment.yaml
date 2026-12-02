@@ -16,6 +16,8 @@ spec:
     metadata:
       annotations:
         sidecar.istio.io/inject: "false"
+        sidecar.istio.io/logLevel: {{ .Values.logLevel | default "info" | lower | quote }}
+        sidecar.istio.io/agentLogLevel: {{ printf "all:%s" (.Values.logLevel | default "info" | lower) | quote }}
       labels:
         {{- include "kafka-schema-registry.labels" . | nindent 8 }}
     spec:
@@ -70,6 +72,10 @@ spec:
             {{- range $name, $value := .Values.container.envVars }}
             - name: {{ $name }}
               value: {{ $value | quote }}
+            {{- end }}
+            {{- if .Values.logLevel }}
+            - name: SCHEMA_REGISTRY_LOG4J_ROOT_LOGLEVEL
+              value: {{ .Values.logLevel | upper | quote }}
             {{- end }}
             - name: SCHEMA_REGISTRY_HOST_NAME
               valueFrom:

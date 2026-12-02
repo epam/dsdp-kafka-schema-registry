@@ -8,6 +8,8 @@ container:
     requests: {}
   securityContext: {}
 
+logLevel: info
+
 defaultimage: confluentinc/cp-schema-registry
 
 dnsPolicy: ClusterFirst
